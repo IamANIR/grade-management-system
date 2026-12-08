@@ -1,3 +1,5 @@
+from gradesys.settings import TREND_STABLE_MARGIN
+
 def trend(past_grade, current_grade):
     diff = current_grade - past_grade
     if past_grade == 0:
@@ -5,9 +7,9 @@ def trend(past_grade, current_grade):
     else:
         percent = round((current_grade / past_grade - 1) * 100, 2)
 
-    if diff > 0.5:
+    if diff > TREND_STABLE_MARGIN:
         return "UP", percent
-    elif diff < -0.5:
+    elif diff < -TREND_STABLE_MARGIN:
         return "DOWN", percent
     else:
         return "STABLE", percent
