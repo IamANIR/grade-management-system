@@ -1,0 +1,17 @@
+@startsalt
+title Student - My grades (/student/)
+{+
+  {* Grade Management System | My grades | Log out }
+  ==
+  <b>Sara El Amrani | IA Y1 2025-2026
+  {/ <b>Semester 1 | Semester 2 }
+  {#
+    <b>Module | <b>Components | <b>Module average | <b>Final grade | <b>Result
+    Algorithms | Midterm 14.50 - Final 13.00 - Project 16.00 | 14.05 | 14.05 | VALIDATED
+    Databases | Midterm 8.00 - Final 9.00 | 8.60 | 8.60 | COMPENSATED
+    Python | Midterm 12.00 - Final -- | -- | -- | PENDING
+  }
+  ..
+  <b>Semester average: 11.30 / 20
+}
+@endsalt

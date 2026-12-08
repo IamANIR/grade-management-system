@@ -1,0 +1,15 @@
+@startsalt
+title Professor - My modules (/professor/)
+{+
+  {* Grade Management System | My modules | Log out }
+  ==
+  <b>My modules | Prof. A. Bennani
+  ..
+  {#
+    <b>Module | <b>Class | <b>Semester | <b>Deadline | <b>Status | <b>Actions
+    Algorithms | IA Y1 2025-2026 | S1 | 15/01 23:59 | open | {[Components] | [Grades]}
+    Databases | IA Y1 2025-2026 | S1 | 10/01 23:59 | locked | [View grades]
+    Python | DS Y1 2025-2026 | S2 | 20/06 23:59 | submitted | {[View Grades] | [Retake]}
+  }
+}
+@endsalt

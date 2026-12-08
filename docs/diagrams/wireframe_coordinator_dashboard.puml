@@ -1,0 +1,32 @@
+@startsalt
+title Coordinator - Dashboard (/coordinator/)
+{+
+  {* Grade Management System | Dashboard | Log out }
+  ==
+  <b>Class: | ^IA Y1 2025-2026^ | <b>Semester: | ^S2^
+  ..
+  {+
+    <b>Class average | <b>Trend S1 -> S2 | <b>Pass rate | <b>At-risk students
+    12.40 / 20 | UP +6.3 % | 78 % | 4
+  }
+  ..
+  {+
+    [Line chart: class average, Semester 1 vs Semester 2 and Midterm vs Final]
+  }
+  ..
+  <b>Modules
+  {#
+    <b>Module | <b>Professor | <b>Average | <b>Pass rate | <b>Actions
+    Algorithms | A. Bennani | 13.10 | 85 % | {[Details] | [Export Excel]}
+    Databases | K. Tazi | 9.80 | 52 % |  {[Details] | [Export Excel]}
+    Python | M. Idrissi | 12.60 | 80 % |  {[Details] | [Export Excel]}
+  }
+  ..
+  <b>At-risk students
+  {#
+    <b>Student | <b>Semester average | <b>Reason | <b>Action
+    Youssef Naciri | 8.90 | average below 10 | [View progress]
+    Hind Ouali | 11.20 | dropped 2.6 points (S1 -> S2) | [View progress]
+  }
+}
+@endsalt

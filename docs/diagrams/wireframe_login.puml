@@ -1,0 +1,12 @@
+@startsalt
+title Login (/login/)
+{+
+  <b>Grade Management System
+  ==
+  Username | "                    "
+  Password | "****                "
+  .        | [      Log in      ]
+  ..
+  <i>Wrong username or password.</i> | .
+}
+@endsalt

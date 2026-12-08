@@ -1,0 +1,19 @@
+@startsalt
+title Professor - Grade entry (/professor/offering/<id>/grades/)
+{+
+  {* Grade Management System | My modules | Log out }
+  ==
+  <b>Algorithms - IA Y1 2025-2026 - S1 | Deadline: 15/01 23:59 | Status: open
+  Components: Midterm 30% + Final 50% + Project 20% = 100% | [Edit components]
+  ..
+  {#
+    <b>Photo | <b>Full name | <b>Midterm (30%) | <b>Final (50%) | <b>Project (20%) | <b>Average
+    [img] | Sara El Amrani | "14.50" | "13.00" | "16.00" | 14.05
+    [img] | Youssef Naciri | "8.00 " | "9.50 " | "12.00" | 9.55
+    [img] | Hind Ouali | "21   " | "11.00" | "10.00" | --
+    . | . | <i>must be 0-20</i> | . | . | .
+  }
+  ..
+  [Save] | [Submit grades (final, cannot be undone)]
+}
+@endsalt

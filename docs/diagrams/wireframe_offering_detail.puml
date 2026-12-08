@@ -1,0 +1,17 @@
+@startsalt
+title Coordinator - Module detail (/coordinator/offering/<id>/)
+{+
+  {* Grade Management System | Dashboard | Log out }
+  ==
+  <b>Databases - IA Y1 2025-2026 - S2 | Prof. K. Tazi | [Export Excel]
+  ..
+  {+
+    <b>Average | <b>Min | <b>Max | <b>Pass rate
+    9.80 | 3.50 | 17.00 | 52 %
+  }
+  ..
+  {+
+    [Bar chart: grade distribution 0-5 / 5-10 / 10-15 / 15-20]
+  }
+}
+@endsalt
