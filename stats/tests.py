@@ -1,10 +1,10 @@
 from django.test import TestCase
 
 # Create your tests here.
-import unittest
-from services import trend
+from django.test import SimpleTestCase
+from stats.services import trend
 
-class TrendTest(unittest.TestCase):
+class TrendTest(SimpleTestCase):
     def test_clear_increase_is_up(self):
         label, percent = trend(10, 12)
         self.assertEqual(label, "UP")

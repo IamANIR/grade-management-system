@@ -11,4 +11,3 @@ def trend(past_grade, current_grade):
         return "DOWN", percent
     else:
         return "STABLE", percent
-
