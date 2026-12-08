@@ -26,3 +26,6 @@ Thumbs.db
 
 # Office temp files
 ~$*
+
+# Local tool settings
+.claude/

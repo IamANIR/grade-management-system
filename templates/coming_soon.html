@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ page_title }}</h1>
+<div class="alert alert-secondary">
+  <i class="bi bi-hourglass-split me-1"></i>
+  This page is under construction (work package {{ owner }}).
+</div>
+{% endblock %}

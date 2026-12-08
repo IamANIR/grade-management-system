@@ -44,7 +44,7 @@ grade-management-system/
 
 ## Installation
 
-> Setup instructions will be completed once the project skeleton is merged.
+Requirements: Python 3.12 or newer and Git.
 
 ```bash
 git clone https://github.com/IamANIR/grade-management-system.git
@@ -53,9 +53,30 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py seed_demo
+python manage.py createsuperuser  # your administrator account
 python manage.py runserver
 ```
+
+Open http://127.0.0.1:8000 and log in. The administrator manages all data at http://127.0.0.1:8000/admin/.
+
+> Demo data (`python manage.py seed_demo`) and demo accounts will be added with the academic data package.
+
+## Running the tests
+
+```bash
+python manage.py test
+```
+
+## Pages
+
+| URL | Page | Access |
+|-----|------|--------|
+| `/` | Redirects to the home page of the user's role | logged in |
+| `/login/`, `/logout/` | Log in / log out | everyone |
+| `/admin/` | Administration | administrator |
+| `/student/` | My grades | student |
+| `/professor/` | My modules, components, grade entry, submit, retake | professor |
+| `/coordinator/` | Dashboard, module statistics, student progress, Excel export | coordinator, administrator |
 
 ## Team and branches
 

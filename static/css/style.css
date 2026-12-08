@@ -1,0 +1,36 @@
+/* Shared styles of the Grade Management System. Bootstrap 5 does most of the work. */
+:root {
+  --app-primary: #1d4ed8;
+  --app-primary-dark: #1e3a8a;
+  --app-bg: #f5f7fb;
+}
+
+body { background: var(--app-bg); }
+
+.app-navbar { background: linear-gradient(90deg, var(--app-primary-dark), var(--app-primary)); }
+.role-badge { background: rgba(255, 255, 255, .2); font-weight: 500; }
+.app-footer { background: #fff; border-top: 1px solid #e5e7eb; }
+
+.card { border: 1px solid #e5e7eb; border-radius: .75rem; }
+
+/* Student photo in tables and lists (grade entry, progress pages). */
+.student-photo {
+  width: 40px; height: 40px; object-fit: cover;
+  border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #d1d5db;
+}
+.student-photo-lg { width: 96px; height: 96px; }
+
+/* Result badges (module_result codes). */
+.result-VALIDATED   { background: #16a34a; }
+.result-COMPENSATED { background: #0891b2; }
+.result-RETAKE      { background: #d97706; }
+.result-FAILED      { background: #dc2626; }
+.result-PENDING     { background: #6b7280; }
+
+/* Trend arrows (stats.services.trend). */
+.trend-UP     { color: #16a34a; }
+.trend-DOWN   { color: #dc2626; }
+.trend-STABLE { color: #6b7280; }
+
+/* Grade input cells. */
+.grade-input { max-width: 90px; text-align: center; }
