@@ -11,7 +11,7 @@ from django.utils import timezone
 from accounts.models import User
 from academics.models import Major, SchoolClass, Semester, Professor, Student, Module, ModuleOffering
 from grades.models import GradeComponent, Grade
-from stats.services import trend, offering_stats
+from stats.services import trend, offering_stats, class_semester_trend
 
 
 class TrendTest(SimpleTestCase):
@@ -130,3 +130,65 @@ class OfferingStatsTests(TestCase):
         # semester average = (8 + 12) / 2 = 10 >= PASS_MARK -> Databases is COMPENSATED
         stats = offering_stats(self.offering)
         self.assertEqual(stats["pass_rate"], 100.0)
+
+class ClassSemesterTrendTest(TestCase):
+    def setUp(self):
+        major = Major.objects.create(code="IA", name="Artificial Intelligence")
+        self.school_class = SchoolClass.objects.create(major=major, year_level=1, academic_year="2025-2026")
+        self.semester1 = Semester.objects.create(number=1, academic_year="2025-2026")
+        self.semester2 = Semester.objects.create(number=2, academic_year="2025-2026")
+        prof_user = User.objects.create_user(username="prof", password="x", role="PROFESSOR")
+        self.professor = Professor.objects.create(user=prof_user, department="CS")
+        # one module per semester, each with a single 100% exam
+        _, self.exam_s1 = self.add_offering("DB", "Databases", self.semester1)
+        _, self.exam_s2 = self.add_offering("ALG", "Algorithms", self.semester2)
+
+    def add_student(self, number, s1=None, s2=None):
+        """Create a student in the class; give them a grade on the main exam unless grade is None."""
+        user = User.objects.create_user(username=f"s{number}", password="x", role="STUDENT")
+        student = Student.objects.create(user=user, school_class=self.school_class, student_number=str(number))
+        if s1 is not None:
+            Grade.objects.create(student=student, component=self.exam_s1, value=Decimal(str(s1)))
+        if s2 is not None:
+            Grade.objects.create(student=student, component=self.exam_s2, value=Decimal(str(s2)))
+        return student
+
+    def add_offering(self, code, name, semester):
+        """Create a module offering with ONE component worth 100%,
+        so a student's module grade equals the grade we give them."""
+        module = Module.objects.create(code=code, name=name)
+        offering = ModuleOffering.objects.create(
+            module=module, school_class=self.school_class, semester=semester,
+            professor=self.professor, submission_deadline=timezone.now() + timedelta(days=7),
+        )
+        exam = GradeComponent.objects.create(offering=offering, name="Exam", kind="FINAL", weight=100)
+        return offering, exam
+
+    def test_class_improving_is_up(self):
+        self.add_student(1, s1=10, s2=12)
+        result = class_semester_trend(self.school_class)
+        self.assertEqual(result["label"], "UP")
+        self.assertEqual(result["trend"], 20.0)
+    def test_class_semester_average_is_up(self):
+        self.add_student(1, s1=10, s2=12)
+        self.add_student(2, s1=11, s2=15)
+        result = class_semester_trend(self.school_class)
+        self.assertEqual(result["trend"], Decimal("28.57"))
+    def test_class_semester_without_s2(self):
+        self.add_student(1, s1=10, s2=None)
+        self.add_student(2, s1=11, s2=None)
+        result = class_semester_trend(self.school_class)
+        self.assertIsNone(result["s2"])
+        self.assertEqual(result["label"], "UNKNOWN")
+    def test_class_semester_without_s1_and_s2(self):
+        self.add_student(1, s1=None, s2=None)
+        self.add_student(2, s1=None, s2=None)
+        result = class_semester_trend(self.school_class)
+        self.assertIsNone(result)
+
+    def test_student_without_s2_grade_is_skipped_from_s2_average(self):
+        self.add_student(1, s1=10, s2=12)
+        self.add_student(2, s1=10, s2=None)  # not graded in S2 yet
+        result = class_semester_trend(self.school_class)
+        # S2 average must be 12 (only student 1), not 6 (12 + 0) / 2
+        self.assertEqual(result["s2"], Decimal("12.00"))
