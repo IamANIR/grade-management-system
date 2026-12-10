@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Submit grades{% endblock %}
+{% block content %}
+<div class="card shadow-sm mx-auto" style="max-width:650px"><div class="card-body p-4">
+<h1 class="h3">Confirm grade submission</h1>
+<p>You are submitting <strong>{{ offering.module.code }} – {{ offering.module.name }}</strong> for {{ offering.school_class }} · {{ offering.semester }}.</p>
+<div class="alert alert-warning">After submission, the ordinary grade-entry grid becomes read-only. Check your grades before continuing.</div>
+<form method="post">{% csrf_token %}<input type="hidden" name="confirm" value="yes">
+<button class="btn btn-success">Confirm and submit</button>
+<a class="btn btn-outline-secondary" href="{% url 'grades:entry' offering.pk %}">Cancel</a></form>
+</div></div>
+{% endblock %}

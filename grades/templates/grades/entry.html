@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Grade entry{% endblock %}
+{% block content %}
+<p><a href="{% url 'grades:my_modules' %}">&larr; My modules</a></p>
+<h1 class="h3">Grade entry</h1>
+<p class="text-muted">{{ offering.module.code }} – {{ offering.module.name }} · {{ offering.school_class }} · {{ offering.semester }}</p>
+<div class="d-flex gap-2 flex-wrap mb-3">
+<a class="btn btn-outline-secondary btn-sm" href="{% url 'grades:components' offering.pk %}">Components</a>
+<a class="btn btn-outline-secondary btn-sm" href="{% url 'grades:retake' offering.pk %}">Retakes</a>
+{% if not is_locked %}<a class="btn btn-success btn-sm" href="{% url 'grades:submit' offering.pk %}">Submit grades</a>{% endif %}
+</div>
+{% if weight_total != 100 %}<div class="alert alert-warning">Weights total {{ weight_total }}%. They must total 100% before grade entry is enabled. <a href="{% url 'grades:components' offering.pk %}">Manage components</a>.</div>{% endif %}
+{% if is_locked %}<div class="alert alert-secondary">This offering is locked; grades are read-only.</div>{% endif %}
+{% if can_edit %}<form method="post">{% csrf_token %}{{ form.non_field_errors }}
+<div class="d-flex justify-content-between mb-2"><span class="small text-muted">Enter grades from 0 to 20. Leave blank if not graded.</span><button class="btn btn-primary">Save grades</button></div>
+<div class="table-responsive"><table class="table table-bordered table-hover align-middle">
+<thead class="table-light"><tr><th>Student</th>{% for component in components %}<th>{{ component.name }}<div class="small text-muted">{{ component.weight }}%</div></th>{% endfor %}<th>Module average</th></tr></thead>
+<tbody>{% for row in rows %}<tr data-student-row><td class="text-nowrap">
+{% if row.student.photo %}<img src="{{ row.student.photo.url }}" width="36" height="36" class="rounded-circle me-2" alt="">{% endif %}{{ row.student.full_name }}</td>
+{% for cell in row.cells %}<td style="min-width:110px">{{ cell.field }}{% if cell.field.errors %}<div class="text-danger small">{{ cell.field.errors }}</div>{% endif %}</td>{% endfor %}
+<td class="module-average fw-semibold">{{ row.average_display }}</td></tr>{% empty %}<tr><td colspan="20">No students in this class.</td></tr>{% endfor %}</tbody></table></div>
+<button class="btn btn-primary">Save grades</button></form>
+{% else %}<div class="table-responsive"><table class="table table-bordered align-middle"><thead><tr><th>Student</th>{% for component in components %}<th>{{ component.name }} ({{ component.weight }}%)</th>{% endfor %}<th>Average</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.student.full_name }}</td>{% for cell in row.cells %}<td>{{ cell.field.value|default:"—" }}</td>{% endfor %}<td>{{ row.average_display }}</td></tr>{% empty %}<tr><td colspan="20">No students in this class.</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endblock %}
+{% block extra_js %}<script>
+document.querySelectorAll("[data-student-row]").forEach(row => {
+ const inputs = row.querySelectorAll("[data-grade-input]");
+ const output = row.querySelector(".module-average");
+ if (!inputs.length || !output) return;
+ const update = () => {
+   let sum = 0, complete = true;
+   inputs.forEach(input => {
+     if (input.value.trim() === "") { complete = false; return; }
+     sum += Number(input.value) * Number(input.dataset.weight) / 100;
+   });
+   output.textContent = complete ? sum.toFixed(2) : "—";
+ };
+ inputs.forEach(input => input.addEventListener("input", update));
+ update();
+});
+</script>{% endblock %}
