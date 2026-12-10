@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 import grades.services as grade_services
 from academics.models import Semester
@@ -120,3 +122,36 @@ def student_trends(student):
     finals_avg = round(sum(finals_values) / len(finals_values), 2) if finals_values else None
 
     return {"semesters": _compare(student_s1_avg, student_s2_avg), "exams": _compare(midterm_avg, finals_avg)}
+
+def at_risk_students(school_class):
+    """Return [(student, reason), ...] for the students at risk in a class, biggest drop first.
+
+    At risk (brief, section 2):
+      - the latest available semester average (S2, else S1) is below PASS_MARK, or
+      - the average dropped by more than AT_RISK_DROP points from S1 to S2.
+    A student matching both rules gets one entry with both reasons joined.
+    """
+    semester_1, semester_2 = _semester_of(school_class)
+    pass_mark = Decimal(str(settings.PASS_MARK))
+    max_drop = Decimal(str(settings.AT_RISK_DROP))
+
+    flagged = []
+    for student in school_class.students.all():
+        s1 = grade_services.semester_average(student, semester_1) if semester_1 else None
+        s2 = grade_services.semester_average(student, semester_2) if semester_2 else None
+
+        latest = s2 if s2 is not None else s1
+        drop = s1 - s2 if s1 is not None and s2 is not None else None
+
+        reasons = []
+        if latest is not None and latest < pass_mark:
+            reasons.append(f"average below {settings.PASS_MARK}")
+        if drop is not None and drop > max_drop:
+            reasons.append(f"dropped {drop} points (S1 → S2)")
+
+        if reasons:
+            flagged.append((student, "; ".join(reasons), drop))
+
+    # biggest drop first; students with only one graded semester (no drop) come after
+    flagged.sort(key=lambda item: item[2] if item[2] is not None else Decimal("-Infinity"), reverse=True)
+    return [(student, reason) for student, reason, _ in flagged]
