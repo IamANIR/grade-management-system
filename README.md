@@ -59,7 +59,26 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000 and log in. The administrator manages all data at http://127.0.0.1:8000/admin/.
 
-> Demo data (`python manage.py seed_demo`) and demo accounts will be added with the academic data package.
+## Demo data
+
+```bash
+python manage.py seed_demo
+```
+
+This fills the database with a small demo school: 2 majors (IA, DS) with one class each, 2 semesters,
+6 modules (12 module offerings), 4 professors, 20 students with placeholder photos, evaluation components
+and realistic grades (students who improve, who drop, who are at risk, and one failed module).
+Semester 1 is submitted; Semester 2 is open for grade entry (one module is locked because its deadline has passed).
+The command can be run again at any time: it never creates duplicates and puts the demo data back to its original state.
+
+**The password of every demo account is `demo1234`** (for local demos only).
+
+| Role | Usernames | Notes |
+|------|-----------|-------|
+| Administrator | `admin` | manages everything in `/admin/` |
+| Coordinator | `coord1` (IA), `coord2` (DS) | see the class of their major |
+| Professor | `prof1` to `prof4` | `prof1` teaches Programming and Algorithms |
+| Student | `student01` to `student20` | `student01` to `student10` are in IA, the others in DS |
 
 ## Running the tests
 

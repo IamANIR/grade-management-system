@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}My grades{% endblock %}
+
+{% block content %}
+{% if not student %}
+  <div class="alert alert-warning">
+    Your student profile is not set up yet. Please contact the administrator.
+  </div>
+{% else %}
+  <div class="d-flex align-items-center gap-3 mb-4">
+    {% if student.photo %}
+      <img src="{{ student.photo.url }}" alt="Photo of {{ student.full_name }}"
+           class="rounded-circle border" style="width:72px;height:72px;object-fit:cover;">
+    {% else %}
+      <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fs-3"
+           style="width:72px;height:72px;">{{ student.full_name|slice:":1" }}</div>
+    {% endif %}
+    <div>
+      <h1 class="h3 mb-0">{{ student.full_name }}</h1>
+      <div class="text-muted">{{ student.school_class }} &middot; Student number {{ student.student_number }}</div>
+    </div>
+  </div>
+
+  {% for block in semesters %}
+    <div class="card shadow-sm mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Semester {{ block.semester.number }} <span class="text-muted fw-normal">&middot; {{ block.semester.academic_year }}</span></h2>
+        <div>
+          Semester average:
+          {% if block.average is None %}
+            <span class="badge text-bg-secondary">not available yet</span>
+          {% elif block.average >= pass_mark %}
+            <span class="badge text-bg-success fs-6">{{ block.average|floatformat:2 }} / 20</span>
+          {% else %}
+            <span class="badge text-bg-danger fs-6">{{ block.average|floatformat:2 }} / 20</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Module</th>
+              <th>Components</th>
+              <th class="text-end">Module average</th>
+              <th class="text-end">Retake</th>
+              <th class="text-end">Final grade</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for module in block.modules %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ module.offering.module.name }}</div>
+                  <div class="small text-muted">{{ module.offering.module.code }} &middot; {{ module.offering.professor.full_name }}</div>
+                  {% if module.provisional %}
+                    <span class="badge text-bg-light border" title="The professor has not submitted these grades yet.">Provisional</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <ul class="list-unstyled mb-0 small">
+                    {% for component in module.components %}
+                      <li>{{ component.name }} ({{ component.weight|floatformat:"-2" }}%):
+                        <strong>{% if component.value is None %}&ndash;{% else %}{{ component.value|floatformat:2 }}{% endif %}</strong>
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </td>
+                <td class="text-end">{% if module.average is None %}&ndash;{% else %}{{ module.average|floatformat:2 }}{% endif %}</td>
+                <td class="text-end">{% if module.retake is None %}&ndash;{% else %}{{ module.retake|floatformat:2 }}{% endif %}</td>
+                <td class="text-end fw-semibold">{% if module.final is None %}&ndash;{% else %}{{ module.final|floatformat:2 }}{% endif %}</td>
+                <td><span class="badge text-bg-{{ module.result_colour }}">{{ module.result_label }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% empty %}
+    <div class="alert alert-info">No modules have been assigned to your class yet.</div>
+  {% endfor %}
+{% endif %}
+{% endblock %}

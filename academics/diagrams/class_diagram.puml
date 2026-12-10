@@ -1,0 +1,102 @@
+@startuml class_diagram
+title Grade Management System - Class Diagram
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+}
+hide empty methods
+skinparam nodesep 40
+skinparam ranksep 50
+
+package "accounts" {
+  class User <<AbstractUser>> {
+    +role : ADMIN | PROFESSOR | COORDINATOR | STUDENT
+    +username
+    +first_name
+    +last_name
+    +email
+    +get_full_name() : str
+  }
+}
+
+package "academics" {
+  class Major {
+    +code : str {unique}
+    +name : str
+  }
+  class SchoolClass {
+    +year_level : int (1-3)
+    +academic_year : str
+    +__str__() : str
+  }
+  class Semester {
+    +number : int (1 or 2)
+    +academic_year : str
+  }
+  class Professor {
+    +department : str
+  }
+  class Student {
+    +student_number : str {unique}
+    +photo : ImageField
+    +full_name : str <<property>>
+  }
+  class Module {
+    +code : str {unique}
+    +name : str
+  }
+  class ModuleOffering {
+    +submission_deadline : DateTime
+    +is_submitted : bool
+    +is_locked : bool <<property>>
+  }
+}
+
+package "grades" {
+  class GradeComponent {
+    +name : str
+    +kind : MIDTERM | FINAL | PRACTICAL | PROJECT | PARTICIPATION | OTHER
+    +weight : Decimal (0-100)
+  }
+  class Grade {
+    +value : Decimal (0-20)
+    +updated_at : DateTime
+  }
+  class RetakeGrade {
+    +value : Decimal (0-20)
+  }
+}
+
+User "0..1" <-- Major : coordinator
+User "1" -- "0..1" Professor
+User "1" -- "0..1" Student
+
+Major "1" -- "0..*" SchoolClass
+SchoolClass "1" -- "0..*" Student : students
+SchoolClass "1" -- "0..*" ModuleOffering : offerings
+
+Module "1" -- "0..*" ModuleOffering
+Semester "1" -- "0..*" ModuleOffering
+Professor "1" -- "0..*" ModuleOffering : offerings
+
+ModuleOffering "1" *-- "0..*" GradeComponent : components
+GradeComponent "1" *-- "0..*" Grade : grades
+Student "1" -- "0..*" Grade
+Student "1" -- "0..*" RetakeGrade
+ModuleOffering "1" -- "0..*" RetakeGrade
+
+note bottom of SchoolClass
+  unique together:
+  (major, year_level, academic_year)
+end note
+note bottom of ModuleOffering
+  unique together:
+  (module, school_class, semester)
+end note
+note bottom of Grade
+  unique together:
+  (student, component)
+end note
+@enduml
