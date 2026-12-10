@@ -82,7 +82,7 @@ python manage.py test
 
 | Member | Name | GitHub | Work package | Branch |
 |--------|------|--------|--------------|--------|
-| A | Anir | [@IamANIR](https://github.com/IamANIR) | Foundation & project management (team lead) | `feature/foundation` |
+| A | Anir | [@IamANIR](https://github.com/IamANIR) | Foundation & integration | `feature/foundation` |
 | B | Hamza | [@hadakkhona](https://github.com/hadakkhona) | Academic data, student portal & design | `feature/academics` |
 | C | Houda | [@houdadriouch4-arch](https://github.com/houdadriouch4-arch) | Grade entry & calculations | `feature/grades` |
 | D | Aymane | [@Lord8Bits](https://github.com/Lord8Bits) | Statistics, export & testing | `feature/statistics` |
