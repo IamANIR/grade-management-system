@@ -1,8 +1,18 @@
-from django.test import TestCase
-
 # Create your tests here.
 from django.test import SimpleTestCase
-from stats.services import trend
+
+from datetime import timedelta
+from decimal import Decimal
+
+from django.conf import settings
+from django.test import TestCase
+from django.utils import timezone
+
+from accounts.models import User
+from academics.models import Major, SchoolClass, Semester, Professor, Student, Module, ModuleOffering
+from grades.models import GradeComponent, Grade
+from stats.services import trend, offering_stats
+
 
 class TrendTest(SimpleTestCase):
     def test_clear_increase_is_up(self):
@@ -34,3 +44,89 @@ class TrendTest(SimpleTestCase):
         label, percent = trend(10, 9.5)
         self.assertEqual(label, "STABLE")
         self.assertAlmostEqual(percent, -5.0)
+
+
+class OfferingStatsTests(TestCase):
+
+    def setUp(self):
+        """Runs automatically before EVERY test: builds one class with one module offering."""
+        major = Major.objects.create(code="IA", name="Artificial Intelligence")
+        self.school_class = SchoolClass.objects.create(major=major, year_level=1, academic_year="2025-2026")
+        self.semester = Semester.objects.create(number=1, academic_year="2025-2026")
+        prof_user = User.objects.create_user(username="prof", password="x", role="PROFESSOR")
+        self.professor = Professor.objects.create(user=prof_user, department="CS")
+        self.offering, self.exam = self.add_offering("DB", "Databases")
+
+    # ---------- helpers (normal methods, called by the tests) ----------
+
+    def add_offering(self, code, name):
+        """Create a module offering with ONE component worth 100%,
+        so a student's module grade equals the grade we give them."""
+        module = Module.objects.create(code=code, name=name)
+        offering = ModuleOffering.objects.create(
+            module=module, school_class=self.school_class, semester=self.semester,
+            professor=self.professor, submission_deadline=timezone.now() + timedelta(days=7),
+        )
+        exam = GradeComponent.objects.create(offering=offering, name="Exam", kind="FINAL", weight=100)
+        return offering, exam
+
+    def add_student(self, number, grade=None):
+        """Create a student in the class; give them a grade on the main exam unless grade is None."""
+        user = User.objects.create_user(username=f"s{number}", password="x", role="STUDENT")
+        student = Student.objects.create(user=user, school_class=self.school_class, student_number=str(number))
+        if grade is not None:
+            Grade.objects.create(student=student, component=self.exam, value=Decimal(str(grade)))
+        return student
+
+    def bucket(self, name):
+        """Return the distribution label, which follows PASS_MARK for the middle buckets."""
+        pm = int(settings.PASS_MARK)
+        return {"low": "0-5", "below": f"5-{pm}", "above": f"{pm}-15", "high": "15-20"}[name]
+
+    # ---------- tests ----------
+
+    def test_class_with_no_students_returns_empty_stats(self):
+        stats = offering_stats(self.offering)
+        self.assertIsNone(stats["average"])
+        self.assertIsNone(stats["pass_rate"])
+        self.assertEqual(sum(stats["distribution"].values()), 0)
+        self.assertEqual(stats["pending"], 0)
+
+    def test_students_without_grades_are_all_pending(self):
+        self.add_student(1)
+        self.add_student(2)
+        stats = offering_stats(self.offering)
+        self.assertIsNone(stats["average"])
+        self.assertEqual(stats["pending"], 2)
+
+    def test_missing_grade_is_skipped_in_average_and_counted_as_pending(self):
+        self.add_student(1, 12)
+        self.add_student(2, 8)
+        self.add_student(3)                       # no grade yet
+        stats = offering_stats(self.offering)
+        self.assertEqual(stats["average"], Decimal("10.00"))   # (12 + 8) / 2, not / 3
+        self.assertEqual(stats["min"], Decimal("8.00"))
+        self.assertEqual(stats["max"], Decimal("12.00"))
+        self.assertEqual(stats["pending"], 1)
+
+    def test_bucket_edges_10_and_20(self):
+        self.add_student(1, 10)
+        self.add_student(2, 20)
+        dist = offering_stats(self.offering)["distribution"]
+        self.assertEqual(dist[self.bucket("above")], 1)   # 10 goes in 10-15, not 5-10
+        self.assertEqual(dist[self.bucket("high")], 1)    # 20 goes in 15-20
+        self.assertEqual(dist[self.bucket("below")], 0)
+
+    def test_pass_rate_counts_validated_but_not_retake(self):
+        self.add_student(1, 12)   # VALIDATED
+        self.add_student(2, 8)    # only module this semester -> semester average 8 -> RETAKE
+        stats = offering_stats(self.offering)
+        self.assertEqual(stats["pass_rate"], 50.0)
+
+    def test_pass_rate_counts_compensated_as_passed(self):
+        student = self.add_student(1, 8)                  # 8 in Databases...
+        other_offering, other_exam = self.add_offering("ALG", "Algorithms")
+        Grade.objects.create(student=student, component=other_exam, value=Decimal("12"))  # ...12 in Algorithms
+        # semester average = (8 + 12) / 2 = 10 >= PASS_MARK -> Databases is COMPENSATED
+        stats = offering_stats(self.offering)
+        self.assertEqual(stats["pass_rate"], 100.0)
