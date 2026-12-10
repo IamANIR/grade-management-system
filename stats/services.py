@@ -1,5 +1,7 @@
 from django.conf import settings
 import grades.services as grade_services
+from academics.models import Semester
+
 
 def trend(past_grade, current_grade):
     diff = current_grade - past_grade
@@ -57,3 +59,35 @@ def offering_stats(offering):
         "pending": pending_cnt
         }
     return result
+
+def _class_average(school_class, semester):
+    students = school_class.students.all()
+    students_avg = []
+    for student in students:
+        students_avg.append(grade_services.semester_average(student, semester))
+    students_avg = [student for student in students_avg if student is not None]
+
+    if not students_avg:
+        return None
+
+    semester_mean = round(sum(students_avg) / len(students_avg), 2)
+    return semester_mean
+
+def class_semester_trend(school_class):
+    semester_1 = Semester.objects.filter(academic_year=school_class.academic_year,
+                                         number=1).first()
+    semester_2 = Semester.objects.filter(academic_year=school_class.academic_year,
+                                         number=2).first()
+
+    s1_avg = _class_average(school_class, semester_1) if semester_1 is not None else None
+    s2_avg = _class_average(school_class, semester_2) if semester_2 is not None else None
+
+    if s1_avg is None and s2_avg is None:
+        return None
+
+    if s1_avg is not None and s2_avg is not None:
+        label, percent = trend(s1_avg, s2_avg)
+    else:
+        label, percent = "UNKNOWN", None
+
+    return {"s1": s1_avg, "s2": s2_avg, "label": label, "trend": percent}
