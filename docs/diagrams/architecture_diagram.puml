@@ -32,7 +32,7 @@ rectangle "TIER 3 - DATA" as t3 #DCFCE7 {
 users -down-> browser
 browser -right-> templates : HTTP request / HTML response
 templates -right-> bootstrap
-templates -right-> chartjs
+bootstrap -right-> chartjs
 
 t1 -down-> t2 : URL routing + views
 academics -right-> grades : calls services.py
