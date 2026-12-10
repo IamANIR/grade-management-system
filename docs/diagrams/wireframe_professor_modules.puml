@@ -1,4 +1,5 @@
 @startsalt
+scale 2
 title Professor - My modules (/professor/)
 {+
   {* Grade Management System | My modules | Log out }

@@ -1,4 +1,5 @@
 @startsalt
+scale 2
 title Coordinator - Student progress (/coordinator/student/<id>/)
 {+
   {* Grade Management System | Dashboard | Log out }

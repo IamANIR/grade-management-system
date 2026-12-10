@@ -1,4 +1,5 @@
 @startsalt
+scale 2
 title Student - My grades (/student/)
 {+
   {* Grade Management System | My grades | Log out }

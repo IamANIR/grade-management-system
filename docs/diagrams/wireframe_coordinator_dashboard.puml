@@ -1,4 +1,5 @@
 @startsalt
+scale 2
 title Coordinator - Dashboard (/coordinator/)
 {+
   {* Grade Management System | Dashboard | Log out }

@@ -1,4 +1,5 @@
 @startsalt
+scale 2
 title Coordinator - Module detail (/coordinator/offering/<id>/)
 {+
   {* Grade Management System | Dashboard | Log out }

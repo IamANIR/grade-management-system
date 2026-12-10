@@ -1,4 +1,5 @@
 @startsalt
+scale 2
 title Professor - Grade entry (/professor/offering/<id>/grades/)
 {+
   {* Grade Management System | My modules | Log out }

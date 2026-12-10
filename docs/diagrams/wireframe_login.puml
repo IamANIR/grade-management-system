@@ -1,4 +1,5 @@
 @startsalt
+scale 2
 title Login (/login/)
 {+
   <b>Grade Management System
