@@ -1,0 +1,125 @@
+@startuml er_diagram
+title Grade Management System - Database Model (ER Diagram)
+skinparam shadowing false
+skinparam linetype ortho
+hide circle
+skinparam entity {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+}
+
+entity "accounts_user" as user {
+  * id : integer <<PK>>
+  --
+  * username : varchar {unique}
+  * password : varchar
+  first_name : varchar
+  last_name : varchar
+  email : varchar
+  * role : varchar
+  ..other Django auth fields..
+}
+
+entity "academics_major" as major {
+  * id : integer <<PK>>
+  --
+  * code : varchar {unique}
+  * name : varchar
+  coordinator_id : integer <<FK>> (nullable)
+}
+
+entity "academics_schoolclass" as sclass {
+  * id : integer <<PK>>
+  --
+  * major_id : integer <<FK>>
+  * year_level : integer
+  * academic_year : varchar
+  ..unique (major, year_level, academic_year)..
+}
+
+entity "academics_semester" as semester {
+  * id : integer <<PK>>
+  --
+  * number : integer
+  * academic_year : varchar
+  ..unique (number, academic_year)..
+}
+
+entity "academics_professor" as professor {
+  * id : integer <<PK>>
+  --
+  * user_id : integer <<FK>> {unique}
+  department : varchar
+}
+
+entity "academics_student" as student {
+  * id : integer <<PK>>
+  --
+  * user_id : integer <<FK>> {unique}
+  * school_class_id : integer <<FK>>
+  * student_number : varchar {unique}
+  photo : varchar (path)
+}
+
+entity "academics_module" as module {
+  * id : integer <<PK>>
+  --
+  * code : varchar {unique}
+  * name : varchar
+}
+
+entity "academics_moduleoffering" as offering {
+  * id : integer <<PK>>
+  --
+  * module_id : integer <<FK>>
+  * school_class_id : integer <<FK>>
+  * semester_id : integer <<FK>>
+  * professor_id : integer <<FK>>
+  * submission_deadline : datetime
+  * is_submitted : boolean
+  ..unique (module, school_class, semester)..
+}
+
+entity "grades_gradecomponent" as component {
+  * id : integer <<PK>>
+  --
+  * offering_id : integer <<FK>>
+  * name : varchar
+  * kind : varchar
+  * weight : decimal
+}
+
+entity "grades_grade" as grade {
+  * id : integer <<PK>>
+  --
+  * student_id : integer <<FK>>
+  * component_id : integer <<FK>>
+  * value : decimal(4,2)
+  * updated_at : datetime
+  ..unique (student, component)..
+}
+
+entity "grades_retakegrade" as retake {
+  * id : integer <<PK>>
+  --
+  * student_id : integer <<FK>>
+  * offering_id : integer <<FK>>
+  * value : decimal(4,2)
+  ..unique (student, offering)..
+}
+
+user ||--o| professor : "1 to 1"
+user ||--o| student : "1 to 1"
+user |o--o{ major : "coordinates"
+major ||--o{ sclass : has
+sclass ||--o{ student : enrolls
+sclass ||--o{ offering : "is taught"
+module ||--o{ offering : "is offered as"
+semester ||--o{ offering : contains
+professor ||--o{ offering : teaches
+offering ||--o{ component : defines
+component ||--o{ grade : receives
+student ||--o{ grade : has
+student ||--o{ retake : has
+offering ||--o{ retake : allows
+@enduml

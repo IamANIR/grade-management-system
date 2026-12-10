@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
@@ -46,6 +47,26 @@ class SchoolClass(models.Model):
             )
         ]
 
+    def clean(self):
+        super().clean()
+        # Missing values are reported by the field validators, not here.
+        if self.major_id is None or self.year_level is None or not self.academic_year:
+            return
+        already_exists = (
+            SchoolClass.objects.filter(
+                major_id=self.major_id,
+                year_level=self.year_level,
+                academic_year=self.academic_year,
+            )
+            .exclude(pk=self.pk)
+            .exists()
+        )
+        if already_exists:
+            raise ValidationError(
+                f"The major {self.major.code} already has a class for year {self.year_level} "
+                f"in {self.academic_year}. A major has only one class per year."
+            )
+
     def __str__(self):
         return f"{self.major.code} Y{self.year_level} {self.academic_year}"
 
@@ -59,6 +80,11 @@ class Semester(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["number", "academic_year"], name="unique_semester")
         ]
+
+    def clean(self):
+        super().clean()
+        if self.number is not None and self.number not in (1, 2):
+            raise ValidationError({"number": "The semester number must be 1 or 2."})
 
     def __str__(self):
         return f"S{self.number} {self.academic_year}"
@@ -95,6 +121,25 @@ class Student(models.Model):
     @property
     def full_name(self):
         return self.user.get_full_name() or self.user.username
+
+    def clean(self):
+        super().clean()
+        if self.student_number is None:
+            return
+        self.student_number = self.student_number.strip()
+        if not self.student_number:
+            raise ValidationError({"student_number": "The student number cannot be empty."})
+        # An exact duplicate is already refused by the unique field; this catches "a123" vs "A123".
+        same_number_other_case = (
+            Student.objects.filter(student_number__iexact=self.student_number)
+            .exclude(student_number=self.student_number)
+            .exclude(pk=self.pk)
+            .exists()
+        )
+        if same_number_other_case:
+            raise ValidationError(
+                {"student_number": "Another student already has this number (letter case ignored)."}
+            )
 
     def __str__(self):
         return f"{self.full_name} ({self.student_number})"

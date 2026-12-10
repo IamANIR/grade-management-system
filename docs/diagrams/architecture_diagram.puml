@@ -1,0 +1,42 @@
+@startuml architecture_diagram
+title Grade Management System - 3-Tier Architecture
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam rectangle {
+  BorderColor #334155
+}
+skinparam nodesep 25
+skinparam ranksep 45
+
+rectangle "Users: Administrator, Professor, Coordinator, Student" as users #FFFFFF
+
+rectangle "TIER 1 - PRESENTATION (client side)" as t1 #E0F2FE {
+  rectangle "Web browser" as browser
+  rectangle "Django templates\n(all extend base.html)" as templates
+  rectangle "Bootstrap 5.3 (CDN)\n+ static/css/style.css" as bootstrap
+  rectangle "Chart.js (CDN)" as chartjs
+}
+
+rectangle "TIER 2 - APPLICATION (Django 5, Python 3.12)" as t2 #FEF9C3 {
+  rectangle "accounts\nUser, login/logout,\nrole_required" as accounts
+  rectangle "academics\nmodels, admin,\nstudent portal, seed_demo" as academics
+  rectangle "grades\nviews, forms,\nservices.py (calculations)" as grades
+  rectangle "stats\nviews, services.py,\nExcel export (openpyxl)" as stats
+}
+
+rectangle "TIER 3 - DATA" as t3 #DCFCE7 {
+  database "SQLite\ndb.sqlite3" as db
+  folder "media/students/\n(photos, via Pillow)" as media
+}
+
+users -down-> browser
+browser -right-> templates : HTTP request / HTML response
+templates -right-> bootstrap
+bootstrap -right-> chartjs
+
+t1 -down-> t2 : URL routing + views
+academics -right-> grades : calls services.py
+stats -left-> grades : calls services.py
+
+t2 -down-> t3 : Django ORM + file storage
+@enduml
