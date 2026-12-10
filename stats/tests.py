@@ -11,7 +11,7 @@ from django.utils import timezone
 from accounts.models import User
 from academics.models import Major, SchoolClass, Semester, Professor, Student, Module, ModuleOffering
 from grades.models import GradeComponent, Grade
-from stats.services import trend, offering_stats, class_semester_trend
+from stats.services import trend, offering_stats, class_semester_trend, student_trends
 
 
 class TrendTest(SimpleTestCase):
@@ -178,7 +178,7 @@ class ClassSemesterTrendTest(TestCase):
         self.add_student(1, s1=10, s2=None)
         self.add_student(2, s1=11, s2=None)
         result = class_semester_trend(self.school_class)
-        self.assertIsNone(result["s2"])
+        self.assertIsNone(result["after"])
         self.assertEqual(result["label"], "UNKNOWN")
     def test_class_semester_without_s1_and_s2(self):
         self.add_student(1, s1=None, s2=None)
@@ -191,4 +191,60 @@ class ClassSemesterTrendTest(TestCase):
         self.add_student(2, s1=10, s2=None)  # not graded in S2 yet
         result = class_semester_trend(self.school_class)
         # S2 average must be 12 (only student 1), not 6 (12 + 0) / 2
-        self.assertEqual(result["s2"], Decimal("12.00"))
+        self.assertEqual(result["after"], Decimal("12.00"))
+
+    def test_exams_final_better_than_midterm_is_up(self):
+        student = self.add_student(1, s1=12)  # 12 on the S1 FINAL exam
+        midterm = GradeComponent.objects.create(
+            offering=self.exam_s1.offering, name="Midterm", kind="MIDTERM", weight=0,
+        )  # weight 0: keeps the 100% total valid
+        Grade.objects.create(student=student, component=midterm, value=Decimal("10"))
+        exams = student_trends(student)["exams"]
+        self.assertEqual(exams["before"], Decimal("10.00"))
+        self.assertEqual(exams["after"], Decimal("12.00"))
+        self.assertEqual(exams["label"], "UP")
+
+    def test_exams_final_worse_than_midterm_is_down(self):
+        student = self.add_student(1, s1=10)
+        midterm = GradeComponent.objects.create(
+            offering=self.exam_s1.offering, name="Midterm", kind="MIDTERM", weight=0,
+        )  # weight 0: keeps the 100% total valid
+        Grade.objects.create(student=student, component=midterm, value=Decimal("15"))
+        exams = student_trends(student)["exams"]
+        self.assertEqual(exams["before"], Decimal("15.00"))
+        self.assertEqual(exams["after"], Decimal("10.00"))
+        self.assertEqual(exams["label"], "DOWN")
+    def test_exams_final_same_as_midterm_is_stable(self):
+        student = self.add_student(1, s1=13)
+        midterm = GradeComponent.objects.create(
+            offering=self.exam_s1.offering, name="Midterm", kind="MIDTERM", weight=0,
+        )  # weight 0: keeps the 100% total valid
+        Grade.objects.create(student=student, component=midterm, value=Decimal("13"))
+        exams = student_trends(student)["exams"]
+        self.assertEqual(exams["before"], Decimal("13.00"))
+        self.assertEqual(exams["after"], Decimal("13.00"))
+        self.assertEqual(exams["label"], "STABLE")
+
+    def test_semesters_drop_is_down(self):
+        student = self.add_student(1, s1=14, s2=11)
+        semesters = student_trends(student)["semesters"]
+        self.assertEqual(semesters["before"], Decimal("14.00"))
+        self.assertEqual(semesters["after"], Decimal("11.00"))
+        self.assertEqual(semesters["label"], "DOWN")
+
+    def test_exams_without_midterm_is_unknown(self):
+        student = self.add_student(1, s1=12)
+        exams = student_trends(student)["exams"]
+        self.assertIsNone(exams["before"])
+        self.assertEqual(exams["after"], Decimal("12.00"))
+        self.assertEqual(exams["label"], "UNKNOWN")
+        self.assertIsNone(exams["percent"])
+
+    def test_exams_final_and_midterm_are_none(self):
+        student = self.add_student(1, s1=None)
+        student_perf = student_trends(student)
+        semesters = student_perf["semesters"]
+        exams = student_perf["exams"]
+        self.assertIsNone(exams["before"])
+        self.assertIsNone(semesters["after"])
+        self.assertEqual(exams["label"], "UNKNOWN")
