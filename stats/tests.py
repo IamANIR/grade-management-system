@@ -11,7 +11,7 @@ from django.utils import timezone
 from accounts.models import User
 from academics.models import Major, SchoolClass, Semester, Professor, Student, Module, ModuleOffering
 from grades.models import GradeComponent, Grade
-from stats.services import trend, offering_stats, class_semester_trend, student_trends
+from stats.services import trend, offering_stats, class_semester_trend, student_trends, at_risk_students
 
 
 class TrendTest(SimpleTestCase):
@@ -238,7 +238,7 @@ class ClassSemesterTrendTest(TestCase):
         self.assertIsNone(exams["before"])
         self.assertEqual(exams["after"], Decimal("12.00"))
         self.assertEqual(exams["label"], "UNKNOWN")
-        self.assertIsNone(exams["percent"])
+        self.assertIsNone(exams["trend"])
 
     def test_exams_final_and_midterm_are_none(self):
         student = self.add_student(1, s1=None)
