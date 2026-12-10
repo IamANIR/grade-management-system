@@ -1,7 +1,7 @@
 from django.conf import settings
 import grades.services as grade_services
 from academics.models import Semester
-
+from grades.models import Grade
 
 def trend(past_grade, current_grade):
     diff = current_grade - past_grade
@@ -74,10 +74,7 @@ def _class_average(school_class, semester):
     return semester_mean
 
 def class_semester_trend(school_class):
-    semester_1 = Semester.objects.filter(academic_year=school_class.academic_year,
-                                         number=1).first()
-    semester_2 = Semester.objects.filter(academic_year=school_class.academic_year,
-                                         number=2).first()
+    semester_1, semester_2 = _semester_of(school_class)
 
     s1_avg = _class_average(school_class, semester_1) if semester_1 is not None else None
     s2_avg = _class_average(school_class, semester_2) if semester_2 is not None else None
@@ -85,9 +82,41 @@ def class_semester_trend(school_class):
     if s1_avg is None and s2_avg is None:
         return None
 
-    if s1_avg is not None and s2_avg is not None:
-        label, percent = trend(s1_avg, s2_avg)
+    return _compare(s1_avg, s2_avg)
+
+def _semester_of(school_class):
+    semester_1 = Semester.objects.filter(academic_year=school_class.academic_year, number=1).first()
+    semester_2 = Semester.objects.filter(academic_year=school_class.academic_year, number=2).first()
+
+    return semester_1, semester_2
+
+def _compare(before, after):
+    if before is not None and after is not None:
+        label, percent = trend(before, after)
+        return {"before": before, "after": after, "label": label, "trend": percent}
     else:
         label, percent = "UNKNOWN", None
+        return {"before": before, "after": after, "label": label, "trend": percent}
 
-    return {"s1": s1_avg, "s2": s2_avg, "label": label, "trend": percent}
+
+def student_trends(student):
+    semester_1, semester_2 = _semester_of(student.school_class)
+
+    student_s1_avg = grade_services.semester_average(student, semester_1) if semester_1 is not None else None
+    student_s2_avg = grade_services.semester_average(student, semester_2) if semester_2 is not None else None
+
+    midterm_values = list(
+        Grade.objects.filter(student=student, component__kind="MIDTERM")
+        .values_list("value", flat=True)
+    )
+
+    midterm_avg = round(sum(midterm_values) / len(midterm_values), 2) if midterm_values else None
+
+    finals_values = list(
+        Grade.objects.filter(student=student, component__kind="FINAL")
+        .values_list("value", flat=True)
+    )
+
+    finals_avg = round(sum(finals_values) / len(finals_values), 2) if finals_values else None
+
+    return {"semesters": _compare(student_s1_avg, student_s2_avg), "exams": _compare(midterm_avg, finals_avg)}
