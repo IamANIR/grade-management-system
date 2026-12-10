@@ -248,3 +248,25 @@ class ClassSemesterTrendTest(TestCase):
         self.assertIsNone(exams["before"])
         self.assertIsNone(semesters["after"])
         self.assertEqual(exams["label"], "UNKNOWN")
+
+    def test_student_below_pass_mark_is_at_risk(self):
+        self.add_student(1, s1=9)  # only S1 graded: latest = 9
+        result = at_risk_students(self.school_class)
+        self.assertEqual(len(result), 1)
+        self.assertIn("average below", result[0][1])
+
+    def test_student_doing_fine_is_not_at_risk(self):
+        self.add_student(1, s1=12, s2=11)  # drop of 1, average 11
+        self.assertEqual(at_risk_students(self.school_class), [])
+
+    def test_both_reasons_are_joined(self):
+        self.add_student(1, s1=12, s2=9)  # below 10 AND dropped 3
+        reason = at_risk_students(self.school_class)[0][1]
+        self.assertIn("average below", reason)
+        self.assertIn("dropped 3.00 points", reason)
+
+    def test_biggest_drop_comes_first(self):
+        small = self.add_student(1, s1=15, s2=12)  # dropped 3
+        big = self.add_student(2, s1=16, s2=11)  # dropped 5
+        result = at_risk_students(self.school_class)
+        self.assertEqual([student for student, _ in result], [big, small])
