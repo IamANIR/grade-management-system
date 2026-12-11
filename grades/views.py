@@ -6,6 +6,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from accounts.decorators import role_required
 from academics.models import ModuleOffering, Professor
 from .forms import GradeComponentForm, GradeEntryForm, RetakeEntryForm
 from .models import Grade, RetakeGrade
@@ -37,6 +38,7 @@ def _status(offering):
     return "open"
 
 
+@role_required("PROFESSOR")
 def my_modules(request):
     offerings = (
         ModuleOffering.objects.filter(professor=_professor(request))
@@ -49,6 +51,7 @@ def my_modules(request):
     return render(request, "grades/my_modules.html", {"offerings": offerings})
 
 
+@role_required("PROFESSOR")
 def components(request, pk):
     offering = _offering(request, pk)
     component_list = list(offering.components.all())
@@ -107,6 +110,7 @@ def components(request, pk):
     })
 
 
+@role_required("PROFESSOR")
 def entry(request, pk):
     offering = _offering(request, pk)
     students = list(offering.school_class.students.select_related("user").all())
@@ -163,6 +167,7 @@ def entry(request, pk):
     })
 
 
+@role_required("PROFESSOR")
 def submit(request, pk):
     offering = _offering(request, pk)
     if offering.is_submitted:
@@ -186,6 +191,7 @@ def submit(request, pk):
     return render(request, "grades/submit.html", {"offering": offering})
 
 
+@role_required("PROFESSOR")
 def retake(request, pk):
     offering = _offering(request, pk)
     students = list(offering.school_class.students.select_related("user").all())
