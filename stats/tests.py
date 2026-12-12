@@ -345,7 +345,8 @@ class ViewTest(TestCase):
         self.assertEqual([c.value for c in ws[1]],
                          ["Student number", "Full Name", "Midterm (40%)", "Final (60%)", "Average", "Result"])
 
-        rows = {row[0]: row for row in ws.iter_rows(min_row=2, values_only=True)}
+        # key = student number; str() because openpyxl types a cell value as a union that includes unhashable types
+        rows = {str(row[0]): row for row in ws.iter_rows(min_row=2, values_only=True)}
         self.assertEqual(rows["2025-001"][1:], ("Alice Amrani", 14, 16, 15.2, "VALIDATED"))
         self.assertEqual(rows["2025-003"][-1], "FAILED")
 
