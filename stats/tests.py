@@ -311,7 +311,7 @@ class ViewTest(TestCase):
 
     def enter_all_grades(self):
         """Grades as a professor would enter them.
-        (Done with the model: the professor's grade entry page is still a placeholder, package C.)"""
+        (Entered through the models, so the test does not depend on the grade entry page.)"""
         #             DB mid  DB final  -> DB     PY   S1 avg    ALG = S2 avg
         # Alice        14      16          15.20  14   14.60     15
         # Bob           8       8           8.00  14   11.00     12
