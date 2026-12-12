@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Coordinator dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-graph-up me-1"></i>Coordinator dashboard</h1>
+
+  {% if classes %}
+  {# Class picker: reloads the page with ?class=<pk>. Only the user's own classes are listed. #}
+  <form method="get" class="d-flex align-items-center gap-2">
+    <label for="class-select" class="form-label mb-0 fw-semibold">Class</label>
+    <select id="class-select" name="class" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+      {% for c in classes %}
+        <option value="{{ c.pk }}" {% if c.pk == school_class.pk %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <noscript><button class="btn btn-sm btn-primary">Show</button></noscript>
+  </form>
+  {% endif %}
+</div>
+
+{% if not school_class %}
+  <div class="alert alert-info">
+    <i class="bi bi-info-circle me-1"></i>
+    No class to show yet: you are not the coordinator of any major. Ask the administrator to assign you one.
+  </div>
+{% else %}
+
+{# ---------- KPI cards: class average per semester, trend, pass rate, at-risk count ---------- #}
+<div class="row row-cols-2 row-cols-lg-5 g-3 mb-4">
+  <div class="col">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Class average · Semester 1</div>
+      <div class="fs-4 fw-semibold">{% if class_trend and class_trend.before is not None %}{{ class_trend.before }} <small class="text-muted fs-6">/ 20</small>{% else %}—{% endif %}</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Class average · Semester 2</div>
+      <div class="fs-4 fw-semibold">{% if class_trend and class_trend.after is not None %}{{ class_trend.after }} <small class="text-muted fs-6">/ 20</small>{% else %}—{% endif %}</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Trend S1 → S2</div>
+      <div class="fs-5">{% include "stats/_trend.html" with t=class_trend %}</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Module results passed</div>
+      <div class="fs-4 fw-semibold">{% if class_results.rate is not None %}{{ class_results.rate }} %{% else %}—{% endif %}</div>
+      <div class="text-muted small" title="Every student × module result that is graded; validated or compensated counts as passed">
+        {{ class_results.passed }} of {{ class_results.graded }} module results
+      </div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted small">At-risk students</div>
+      <div class="fs-4 fw-semibold {% if at_risk %}text-danger{% endif %}">{{ at_risk|length }}</div>
+    </div></div>
+  </div>
+</div>
+
+{# ---------- Line chart: class average S1 -> S2 and Midterm -> Final ---------- #}
+<div class="card mb-4">
+  <div class="card-header bg-white fw-semibold"><i class="bi bi-graph-up me-1"></i>Class average</div>
+  <div class="card-body">
+    <canvas id="class-chart" height="90" aria-label="Class average, semester 1 to semester 2 and midterm to final" role="img"></canvas>
+  </div>
+  <div class="card-footer bg-white d-flex flex-wrap gap-4 small">
+    <span>Semester 1 → Semester 2: {% include "stats/_trend.html" with t=class_trend %}</span>
+    <span>Midterm → Final: {% include "stats/_trend.html" with t=exam_trend %}</span>
+  </div>
+</div>
+
+{# ---------- Modules: average and pass rate per offering; the semester picker only filters this card ---------- #}
+<div class="card mb-4" id="modules">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="fw-semibold"><i class="bi bi-journal-text me-1"></i>Modules</span>
+    <span class="text-muted small">
+      {% if semester %}S{{ semester }} · {% endif %}{{ module_results.passed }} of {{ module_results.graded }} results passed{% if module_results.rate is not None %} ({{ module_results.rate }} %){% endif %}
+    </span>
+    {# Reloads the page with ?class=<pk>&semester=<1|2> and scrolls back to this card (#modules). #}
+    <form method="get" action="#modules" class="d-flex align-items-center gap-2 m-0">
+      <input type="hidden" name="class" value="{{ school_class.pk }}">
+      <label for="semester-select" class="form-label mb-0 small fw-semibold">Semester</label>
+      <select id="semester-select" name="semester" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+        <option value="" {% if not semester %}selected{% endif %}>All</option>
+        <option value="1" {% if semester == 1 %}selected{% endif %}>S1</option>
+        <option value="2" {% if semester == 2 %}selected{% endif %}>S2</option>
+      </select>
+      <noscript><button class="btn btn-sm btn-primary">Show</button></noscript>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Module</th><th>Semester</th><th>Professor</th><th class="text-end">Average</th><th class="text-end">Pass rate</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for row in modules %}
+        <tr>
+          <td><span class="fw-semibold">{{ row.offering.module.code }}</span> · {{ row.offering.module.name }}</td>
+          <td>S{{ row.offering.semester.number }}</td>
+          <td>{{ row.offering.professor.full_name }}</td>
+          <td class="text-end">{{ row.stats.average|default_if_none:"—" }}</td>
+          <td class="text-end">{% if row.stats.pass_rate is not None %}{{ row.stats.pass_rate }} %{% else %}—{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'stats:offering_detail' row.offering.pk %}"><i class="bi bi-bar-chart"></i> Details</a>
+            <a class="btn btn-sm btn-outline-success" href="{% url 'stats:export_excel' row.offering.pk %}"><i class="bi bi-file-earmark-excel"></i> Export</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-muted text-center py-3">No module offering for this class{% if semester %} in Semester {{ semester }}{% endif %} yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  {# ---------- At-risk students (biggest drop first, from at_risk_students) ---------- #}
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold text-danger"><i class="bi bi-exclamation-triangle me-1"></i>At-risk students</div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light"><tr><th>Student</th><th>Reason</th><th></th></tr></thead>
+          <tbody>
+            {% for student, reason in at_risk %}
+            <tr>
+              <td>{{ student.full_name }}</td>
+              <td class="small">{{ reason }}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-secondary text-nowrap" href="{% url 'stats:student_progress' student.pk %}">View progress</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-muted text-center py-3"><i class="bi bi-check-circle me-1"></i>No student at risk.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {# ---------- Every student of the class, with a link to their progress page ---------- #}
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-people me-1"></i>Students ({{ students|length }})</div>
+      <ul class="list-group list-group-flush">
+        {% for student in students %}
+        <li class="list-group-item d-flex align-items-center gap-2">
+          {% if student.photo %}
+            <img src="{{ student.photo.url }}" alt="" class="student-photo">
+          {% else %}
+            <i class="bi bi-person-circle fs-3 text-secondary"></i>
+          {% endif %}
+          <a href="{% url 'stats:student_progress' student.pk %}" class="flex-grow-1">{{ student.full_name }}</a>
+          <span class="text-muted small">{{ student.student_number }}</span>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted">No student in this class.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{{ chart|json_script:"chart-data" }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if school_class %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const data = JSON.parse(document.getElementById("chart-data").textContent);
+  new Chart(document.getElementById("class-chart"), {
+    type: "line",
+    data: {
+      labels: data.labels,                           // ["Semester 1", "Midterm"], ["Semester 2", "Final"]
+      datasets: [
+        { label: "Semester average (S1 → S2)", data: data.semesters,
+          borderColor: "#1d4ed8", backgroundColor: "#1d4ed8", tension: 0.2, pointRadius: 5 },
+        { label: "Exam average (Midterm → Final)", data: data.exams,
+          borderColor: "#d97706", backgroundColor: "#d97706", borderDash: [6, 4], tension: 0.2, pointRadius: 5 },
+      ],                                             // null = no average yet: Chart.js leaves a gap
+    },
+    options: {
+      scales: { y: { min: 0, max: 20, title: { display: true, text: "Class average (/20)" } } },
+    },
+  });
+</script>
+{% endif %}
+{% endblock %}
