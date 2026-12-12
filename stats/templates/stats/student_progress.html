@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} · progress{% endblock %}
+
+{% block content %}
+<a href="{% url 'stats:dashboard' %}?class={{ student.school_class.pk }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+
+{# ---------- Photo and identity ---------- #}
+<div class="d-flex align-items-center gap-3 mt-2 mb-4">
+  {% if student.photo %}
+    <img src="{{ student.photo.url }}" alt="Photo of {{ student.full_name }}" class="student-photo student-photo-lg">
+  {% else %}
+    <i class="bi bi-person-circle text-secondary" style="font-size: 96px; line-height: 1;" aria-label="No photo"></i>
+  {% endif %}
+  <div>
+    <h1 class="h3 mb-0">{{ student.full_name }}</h1>
+    <div class="text-muted">Student no. {{ student.student_number }} · {{ student.school_class }}</div>
+  </div>
+</div>
+
+{% if risk_reason %}
+  <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i><strong>At risk:</strong> {{ risk_reason }}</div>
+{% endif %}
+
+<div class="row g-4">
+  {# ---------- Line chart of the semester averages ---------- #}
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-graph-up me-1"></i>Semester averages</div>
+      <div class="card-body">
+        <canvas id="progress-chart" height="200" aria-label="Semester averages of the student" role="img"></canvas>
+      </div>
+    </div>
+  </div>
+
+  {# ---------- S1 vs S2 and Midterm vs Final (student_trends) ---------- #}
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-arrow-left-right me-1"></i>Comparisons</div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light"><tr><th>Comparison</th><th class="text-end">Before</th><th class="text-end">After</th><th>Trend</th></tr></thead>
+          <tbody>
+            {% for name, t in comparisons %}
+            <tr>
+              <td>{{ name }}</td>
+              <td class="text-end">{{ t.before|default_if_none:"—" }}</td>
+              <td class="text-end">{{ t.after|default_if_none:"—" }}</td>
+              <td>{% include "stats/_trend.html" with t=t %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer bg-white small text-muted">
+        Midterm and Final are the averages of all the student's midterm and final exam grades.
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ chart|json_script:"chart-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const data = JSON.parse(document.getElementById("chart-data").textContent);
+  new Chart(document.getElementById("progress-chart"), {
+    type: "line",
+    data: {
+      labels: data.labels,                 // "Semester 1", "Semester 2"
+      datasets: [{
+        label: "Semester average",
+        data: data.averages,               // null = no average yet (Chart.js leaves a gap)
+        borderColor: "#1d4ed8",
+        backgroundColor: "#1d4ed8",
+        tension: 0.2,
+        pointRadius: 5,
+      }],
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { y: { min: 0, max: 20, title: { display: true, text: "Average (/20)" } } },
+    },
+  });
+</script>
+{% endblock %}

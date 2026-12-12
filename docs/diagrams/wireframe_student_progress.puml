@@ -1,0 +1,32 @@
+@startsalt
+scale 2
+title Coordinator - Student progress (/coordinator/student/<id>/)
+{+
+  {* Grade Management System | Dashboard | Log out }
+  ==
+  <u>Back to dashboard</u>
+  {
+    [photo] | <b>Hind Ouali
+    . | Student no. 2025-014 - IA Y1 2025-2026
+  }
+  ..
+  {+
+    <b>At risk:</b> dropped 2.60 points (S1 -> S2)
+  }
+  ..
+  {
+    {+
+      <b>Semester averages
+      [Line chart: semester averages S1 -> S2]
+    } | {+
+      <b>Comparisons
+      {#
+        <b>Comparison | <b>Before | <b>After | <b>Trend
+        Semester 1 -> Semester 2 | 13.80 | 11.20 | DOWN -18.84 %
+        Midterm -> Final | 12.10 | 12.30 | STABLE +1.65 %
+      }
+      <i>Midterm and Final are the averages of all the student's midterm and final exam grades.</i>
+    }
+  }
+}
+@endsalt

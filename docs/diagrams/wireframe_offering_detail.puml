@@ -1,0 +1,28 @@
+@startsalt
+scale 2
+title Coordinator - Module detail (/coordinator/offering/<id>/)
+{+
+  {* Grade Management System | Dashboard | Log out }
+  ==
+  <u>Back to dashboard</u>
+  { <b>Databases (DB) | . | [Export Excel] }
+  IA Y1 2025-2026 - Semester 2 - Prof. K. Tazi
+  ..
+  {+
+    <b>Average | <b>Min | <b>Max | <b>Pass rate
+    9.80 | 3.50 | 17.00 | 52 %
+    . | . | . | 12 of 23 graded students - validated or compensated
+  }
+  ..
+  {+
+    <b>Results: | 9 validated | 3 compensated | 6 retake | 5 failed
+    <i>Compensated: module grade under 10, but semester average of 10 or more.</i>
+  }
+  ..
+  <i>2 students still pending (missing grades): not counted above.</i>
+  ..
+  {+
+    [Bar chart: grade distribution 0-5 / 5-10 / 10-15 / 15-20]
+  }
+}
+@endsalt

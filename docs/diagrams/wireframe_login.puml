@@ -1,0 +1,19 @@
+@startsalt
+scale 2
+title Login (/login/)
+{+
+  {* Grade Management System }
+  ==
+  <b>Welcome
+  <i>Log in to manage and consult grades</i>
+  ..
+  {+
+    Incorrect username or password. Please try again.
+  }
+  Username
+  "                              "
+  Password
+  "****                          "
+  [            Log in            ]
+}
+@endsalt

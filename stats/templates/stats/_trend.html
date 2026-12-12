@@ -1,0 +1,16 @@
+{% comment %}
+  Trend arrow and % change for one comparison from stats.services (_compare):
+  {"before": .., "after": .., "label": "UP"|"DOWN"|"STABLE"|"UNKNOWN", "trend": percent or None}
+  Usage: {% include "stats/_trend.html" with t=some_comparison %}
+{% endcomment %}
+{% if not t or t.label == "UNKNOWN" %}
+  <span class="text-muted" title="Not enough grades yet"><i class="bi bi-dash-lg"></i> n/a</span>
+{% else %}
+  <span class="trend-{{ t.label }} fw-semibold text-nowrap">
+    {% if t.label == "UP" %}<i class="bi bi-arrow-up-right"></i>
+    {% elif t.label == "DOWN" %}<i class="bi bi-arrow-down-right"></i>
+    {% else %}<i class="bi bi-arrow-right"></i>{% endif %}
+    {{ t.label }}
+    {% if t.trend is not None %}({% if t.trend > 0 %}+{% endif %}{{ t.trend }} %){% endif %}
+  </span>
+{% endif %}
