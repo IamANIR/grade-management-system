@@ -2,12 +2,18 @@
 scale 2
 title Login (/login/)
 {+
-  <b>Grade Management System
+  {* Grade Management System }
   ==
-  Username | "                    "
-  Password | "****                "
-  .        | [      Log in      ]
+  <b>Welcome
+  <i>Log in to manage and consult grades</i>
   ..
-  <i>Wrong username or password.</i> | .
+  {+
+    Incorrect username or password. Please try again.
+  }
+  Username
+  "                              "
+  Password
+  "****                          "
+  [            Log in            ]
 }
 @endsalt
