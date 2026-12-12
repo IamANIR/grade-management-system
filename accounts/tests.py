@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from academics.models import Professor
+
 User = get_user_model()
 PASSWORD = "Test-pass-2026"
 
@@ -68,7 +70,9 @@ class HomeRedirectTests(TestCase):
 
 class RoleAccessTests(TestCase):
     def login_as(self, role):
-        make_user("user", role)
+        user = make_user("user", role)
+        if role == User.Role.PROFESSOR:
+            Professor.objects.create(user=user)
         self.client.login(username="user", password=PASSWORD)
 
     def test_anonymous_user_cannot_open_protected_page(self):

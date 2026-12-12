@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Evaluation components{% endblock %}
+{% block content %}
+<p><a href="{% url 'grades:my_modules' %}">&larr; My modules</a></p>
+<h1 class="h3">Evaluation components</h1>
+<p class="text-muted">{{ offering.module.code }} – {{ offering.module.name }} · {{ offering.school_class }} · {{ offering.semester }}</p>
+<div class="alert {% if weight_total == 100 %}alert-success{% else %}alert-warning{% endif %}">
+Total weight: <strong>{{ weight_total }}%</strong>. It must equal 100% before grade entry is enabled.
+</div>
+{% if is_locked %}<div class="alert alert-secondary">This offering is locked. Components are read-only.</div>
+{% else %}
+<div class="card mb-4"><div class="card-header">Add component</div><div class="card-body">
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="add">
+{{ add_form.non_field_errors }}<div class="row g-2 align-items-end">
+<div class="col-md-5"><label class="form-label">Name</label>{{ add_form.name }}{{ add_form.name.errors }}</div>
+<div class="col-md-4"><label class="form-label">Kind</label>{{ add_form.kind }}{{ add_form.kind.errors }}</div>
+<div class="col-md-2"><label class="form-label">Weight (%)</label>{{ add_form.weight }}{{ add_form.weight.errors }}</div>
+<div class="col-md-1"><button class="btn btn-primary w-100">Add</button></div>
+</div></form></div></div>{% endif %}
+<div class="card"><div class="card-header">Existing components</div><div class="card-body">
+{% for row in component_rows %}<div class="border rounded p-3 mb-3">
+{% if is_locked %}<strong>{{ row.component.name }}</strong> · {{ row.component.get_kind_display }} · {{ row.component.weight }}%
+{% else %}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="edit"><input type="hidden" name="component_id" value="{{ row.component.pk }}">
+{{ row.form.non_field_errors }}<div class="row g-2 align-items-end">
+<div class="col-md-5"><label class="form-label">Name</label>{{ row.form.name }}{{ row.form.name.errors }}</div>
+<div class="col-md-4"><label class="form-label">Kind</label>{{ row.form.kind }}{{ row.form.kind.errors }}</div>
+<div class="col-md-2"><label class="form-label">Weight (%)</label>{{ row.form.weight }}{{ row.form.weight.errors }}</div>
+<div class="col-md-1"><button class="btn btn-outline-primary w-100">Save</button></div></div></form>
+<form method="post" class="mt-2" onsubmit="return confirm('Delete this component and its grades?');">{% csrf_token %}
+<input type="hidden" name="action" value="delete"><input type="hidden" name="component_id" value="{{ row.component.pk }}">
+<button class="btn btn-sm btn-outline-danger">Delete component</button></form>
+{% endif %}</div>{% empty %}<p class="text-muted">No components created yet.</p>{% endfor %}
+</div></div>
+<div class="mt-3">{% if weight_total == 100 and not is_locked %}<a class="btn btn-primary" href="{% url 'grades:entry' offering.pk %}">Continue to grade entry</a>{% else %}<button class="btn btn-primary" disabled>Continue to grade entry</button>{% endif %}</div>
+{% endblock %}

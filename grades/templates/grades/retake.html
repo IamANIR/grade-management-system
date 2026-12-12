@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Retake grades{% endblock %}
+{% block content %}
+<p><a href="{% url 'grades:my_modules' %}">&larr; My modules</a></p>
+<h1 class="h3">Retake grades</h1>
+<p class="text-muted">{{ offering.module.code }} – {{ offering.module.name }} · {{ offering.school_class }} · {{ offering.semester }}</p>
+<div class="alert alert-info">Only students with result RETAKE or FAILED are listed. The final module grade is the higher of the module average and retake grade.</div>
+{% if has_eligible_students %}<form method="post">{% csrf_token %}
+<div class="table-responsive"><table class="table table-bordered align-middle"><thead><tr><th>Student</th><th>Result</th><th>Current final grade</th><th>Retake grade (0–20)</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.student.full_name }}</td><td>{{ row.result }}</td><td>{{ row.current_grade|default:"—" }}</td><td>{{ row.field }}{% if row.field.errors %}<div class="text-danger small">{{ row.field.errors }}</div>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div><button class="btn btn-primary">Save retake grades</button></form>
+{% else %}<div class="alert alert-success">No students are currently eligible for a retake in this module.</div>{% endif %}
+{% endblock %}
